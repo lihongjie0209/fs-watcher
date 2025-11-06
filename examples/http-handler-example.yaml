@@ -1,0 +1,231 @@
+# HTTP Handler Example Configuration
+# This example demonstrates how to use variables in HTTP handlers
+
+watchers:
+  - name: http_example_watcher
+    paths: ["./watched"]
+    events: [create, modify, delete]
+
+handlers:
+  # Example 1: Simple webhook with file info
+  - name: file_change_webhook
+    events: [create, modify, delete]
+    path_patterns:
+      - "**/*.txt"
+      - "**/*.log"
+    actions:
+      - http:
+          method: POST
+          url: "https://api.example.com/webhook/file-changed"
+          headers:
+            Content-Type: "application/json"
+            Authorization: "Bearer {env_API_TOKEN}"
+          body: |
+            {
+              "event": "{event_type}",
+              "file": "{file_path}",
+              "filename": "{file_name}",
+              "timestamp": "{iso8601}"
+            }
+          timeout_ms: 5000
+          retry:
+            max_attempts: 3
+            delay_ms: 1000
+            backoff: Exponential
+            max_delay_ms: 8000
+
+  # Example 2: File content upload with encoding support
+  - name: upload_file_content
+    events: [create, modify]
+    path_patterns:
+      - "**/*.txt"
+    actions:
+      - http:
+          method: POST
+          url: "https://api.example.com/files/upload"
+          headers:
+            Content-Type: "application/json"
+            X-Filename: "{file_name}"
+            X-File-Size: "{file_size}"
+            X-File-Hash: "{file_sha256}"
+          body: |
+            {
+              "filename": "{file_name}",
+              "path": "{file_path}",
+              "size": {file_size},
+              "modified": "{file_modified}",
+              "content_utf8": "{file_content_utf8}",
+              "content_base64": "{file_content_base64}",
+              "md5": "{file_md5}",
+              "sha256": "{file_sha256}",
+              "hostname": "{os_hostname}",
+              "user": "{os_user}"
+            }
+
+  # Example 3: File metadata notification
+  - name: metadata_notification
+    events: [create]
+    path_patterns:
+      - "uploads/**/*"
+    actions:
+      - http:
+          method: PUT
+          url: "https://api.example.com/files/{file_name}/metadata"
+          headers:
+            Content-Type: "application/json"
+          body: |
+            {
+              "name": "{file_name}",
+              "stem": "{file_stem}",
+              "extension": "{file_ext}",
+              "directory": "{file_dir}",
+              "parent": "{file_parent}",
+              "size_bytes": {file_size},
+              "created_at": "{file_created}",
+              "modified_at": "{file_modified}",
+              "accessed_at": "{file_accessed}",
+              "event_time": "{event_time}",
+              "timestamp_unix": "{timestamp}"
+            }
+          retry:
+            max_attempts: 5
+            delay_ms: 500
+            backoff: Linear
+
+  # Example 4: Delete notification
+  - name: deletion_webhook
+    events: [delete]
+    actions:
+      - http:
+          method: DELETE
+          url: "https://api.example.com/files?path={file_path}"
+          headers:
+            X-Event-Type: "{event_type}"
+            X-Event-Time: "{iso8601}"
+
+  # Example 5: Health check with query parameters
+  - name: health_check
+    events: [create]
+    path_patterns:
+      - "**/health-check.trigger"
+    actions:
+      - http:
+          method: GET
+          url: "https://api.example.com/health?hostname={os_hostname}&user={os_user}&time={timestamp}"
+          timeout_ms: 3000
+
+  # Example 6: Multi-encoding support (for non-UTF8 files)
+  - name: encoding_aware_upload
+    events: [create, modify]
+    path_patterns:
+      - "**/*.txt"
+    actions:
+      - http:
+          method: POST
+          url: "https://api.example.com/content/analyze"
+          headers:
+            Content-Type: "application/json"
+          body: |
+            {
+              "file": "{file_path}",
+              "encodings": {
+                "utf8": "{file_content_utf8}",
+                "gbk": "{file_content_gbk}",
+                "gb2312": "{file_content_gb2312}"
+              },
+              "hashes": {
+                "content_md5": "{file_content_md5}",
+                "content_sha1": "{file_content_sha1}",
+                "content_sha256": "{file_content_sha256}",
+                "file_md5": "{file_md5}",
+                "file_sha1": "{file_sha1}",
+                "file_sha256": "{file_sha256}"
+              }
+            }
+
+  # Example 7: Retry with fixed backoff
+  - name: reliable_notification
+    events: [create]
+    actions:
+      - http:
+          method: POST
+          url: "https://unreliable-api.example.com/notify"
+          headers:
+            Content-Type: "application/json"
+          body: |
+            {
+              "event": "{event_type}",
+              "file": "{file_path}",
+              "attempt": "{retry_count}"
+            }
+          retry:
+            max_attempts: 10
+            delay_ms: 2000
+            backoff: Fixed
+
+  # Example 8: Environment variables in headers
+  - name: authenticated_webhook
+    events: [create, modify]
+    actions:
+      - http:
+          method: POST
+          url: "{env_WEBHOOK_URL}"
+          headers:
+            Authorization: "Bearer {env_API_TOKEN}"
+            X-API-Key: "{env_API_KEY}"
+            X-Service-Name: "{env_SERVICE_NAME}"
+            Content-Type: "application/json"
+          body: |
+            {
+              "file": "{file_path}",
+              "event": "{event_type}",
+              "timestamp": "{iso8601}"
+            }
+
+# Available variables for HTTP handler:
+#
+# File path variables:
+#   {file_path}        - Full absolute path
+#   {file_name}        - Filename with extension
+#   {file_stem}        - Filename without extension
+#   {file_ext}         - File extension (without dot)
+#   {file_dir}         - Parent directory path
+#   {file_parent}      - Parent directory name
+#   {file_grandparent} - Grandparent directory name
+#
+# File metadata:
+#   {file_size}        - File size in bytes
+#   {file_modified}    - Last modified time (RFC 3339)
+#   {file_created}     - Creation time (RFC 3339)
+#   {file_accessed}    - Last accessed time (RFC 3339)
+#
+# File content (lazy loaded):
+#   {file_content}       - UTF-8 content (default)
+#   {file_content_utf8}  - UTF-8 content (explicit)
+#   {file_content_gbk}   - GBK encoding
+#   {file_content_gb2312}- GB2312 encoding
+#   {file_content_base64}- Base64 encoded
+#
+# File hashes (lazy loaded):
+#   {file_md5}         - MD5 hash of file
+#   {file_sha1}        - SHA1 hash of file
+#   {file_sha256}      - SHA256 hash of file
+#   {file_content_md5} - MD5 hash of content
+#   {file_content_sha1}- SHA1 hash of content
+#   {file_content_sha256}- SHA256 hash of content
+#
+# Event info:
+#   {event_type}       - Event type (Create, Modify, Delete)
+#   {event_time}       - Event timestamp (RFC 3339)
+#   {timestamp}        - Unix timestamp
+#   {iso8601}          - ISO 8601 format
+#
+# System info (lazy loaded):
+#   {os_hostname}      - System hostname
+#   {os_user}          - Current username
+#
+# Environment variables:
+#   {env_XXX}          - Environment variable XXX
+#
+# Execution info:
+#   {retry_count}      - Current retry attempt (0-based)

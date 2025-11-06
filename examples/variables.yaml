@@ -1,0 +1,146 @@
+# File System Watcher - Variables Example
+# This example demonstrates all available variable substitution features
+
+log_level: info
+
+watchers:
+  # Watch source files and demonstrate file path variables
+  - name: "backup-watcher"
+    paths:
+      - "src"
+    events:
+      - create
+      - modify
+    
+    handlers:
+      - name: "auto-backup"
+        on_events:
+          - create
+          - modify
+        actions:
+          # Create timestamped backup with all file components
+          - type: command
+            command: "echo Backing up: {file_path} -> backup/{file_stem}_{date}_{time}.{file_ext}"
+          
+          # Log with full datetime information
+          - type: command
+            command: "echo [{year}-{month}-{day} {hour}:{minute}:{second}] Backed up {file_name}"
+
+  # Watch documents and demonstrate datetime variables
+  - name: "document-watcher"
+    paths:
+      - "docs"
+    events:
+      - create
+      - modify
+      - delete
+    
+    handlers:
+      - name: "log-changes"
+        on_events:
+          - create
+          - modify
+          - delete
+        actions:
+          # Comprehensive logging with all variables
+          - type: command
+            command: |
+              echo "=== File Change Log ===" &&
+              echo "Event: {event_type}" &&
+              echo "File: {file_name}" &&
+              echo "Stem: {file_stem}" &&
+              echo "Ext: {file_ext}" &&
+              echo "Full Path: {file_path}" &&
+              echo "Directory: {file_dir}" &&
+              echo "Dir Name: {file_dir_name}" &&
+              echo "Date: {date}" &&
+              echo "Time: {time}" &&
+              echo "DateTime: {datetime}" &&
+              echo "Timestamp: {timestamp}" &&
+              echo "Timestamp (ms): {timestamp_ms}" &&
+              echo "ISO Format: {timestamp_iso}" &&
+              echo "Year: {year}, Month: {month}, Day: {day}" &&
+              echo "Hour: {hour}, Minute: {minute}, Second: {second}"
+
+  # Example: Organized file archiving
+  - name: "archive-watcher"
+    paths:
+      - "examples"
+    events:
+      - create
+    
+    handlers:
+      - name: "organize-by-date"
+        on_events:
+          - create
+        actions:
+          # Create directory structure by date and move files
+          - type: command
+            command: "echo mkdir -p archives/{year}/{month}/{day} && mv {file_path} archives/{year}/{month}/{day}/{file_stem}_{hour}{minute}{second}.{file_ext}"
+
+  # Example: HTTP webhook with all variables
+  - name: "webhook-watcher"
+    paths:
+      - "src"
+    events:
+      - create
+      - modify
+    
+    handlers:
+      - name: "send-webhook"
+        on_events:
+          - create
+          - modify
+        actions:
+          - type: http
+            method: POST
+            url: "http://localhost:8080/webhook"
+            headers:
+              Content-Type: "application/json"
+              X-File-Name: "{file_name}"
+              X-File-Stem: "{file_stem}"
+              X-File-Ext: "{file_ext}"
+              X-Event-Type: "{event_type}"
+              X-Timestamp: "{timestamp_iso}"
+              X-Date: "{date}"
+              X-Time: "{time}"
+            body: |
+              {
+                "event": {
+                  "type": "{event_type}",
+                  "timestamp": "{timestamp_iso}",
+                  "timestamp_unix": {timestamp},
+                  "timestamp_ms": {timestamp_ms}
+                },
+                "file": {
+                  "path": "{file_path}",
+                  "name": "{file_name}",
+                  "stem": "{file_stem}",
+                  "extension": "{file_ext}",
+                  "directory": "{file_dir}",
+                  "directory_name": "{file_dir_name}"
+                },
+                "datetime": {
+                  "date": "{date}",
+                  "time": "{time}",
+                  "datetime": "{datetime}",
+                  "year": "{year}",
+                  "month": "{month}",
+                  "day": "{day}",
+                  "hour": "{hour}",
+                  "minute": "{minute}",
+                  "second": "{second}"
+                }
+              }
+
+# Global handler demonstrating conditional processing based on file type
+global_handlers:
+  - name: "file-type-handler"
+    on_events:
+      - create
+      - modify
+      - delete
+    actions:
+      # Different actions based on file extension (simulated via single command)
+      - type: command
+        command: "echo Processing {file_ext} file: {file_name} ({event_type} at {time})"

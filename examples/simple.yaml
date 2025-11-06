@@ -1,0 +1,20 @@
+# Simple test configuration
+
+log_level: debug
+
+watchers:
+  - name: "test-watcher"
+    paths:
+      - "."
+    recursive: false
+    events:
+      - create
+      - modify
+    handlers:
+      - name: "echo-handler"
+        on_events:
+          - create
+          - modify
+        actions:
+          - type: command
+            command: "echo File changed: {file_path}"

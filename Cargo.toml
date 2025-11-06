@@ -1,0 +1,78 @@
+[package]
+name = "fs-watcher"
+version = "0.1.0"
+edition = "2021"
+authors = ["Your Name <your.email@example.com>"]
+description = "A flexible file system watcher with event handlers"
+license = "MIT"
+repository = "https://github.com/yourusername/fs-watcher"
+keywords = ["watcher", "filesystem", "monitor", "notify"]
+categories = ["command-line-utilities", "filesystem"]
+
+[dependencies]
+# 异步运行时
+tokio = { version = "1.35", features = ["full"] }
+
+# 文件系统监听
+notify = { version = "6.1", features = ["macos_kqueue"] }
+notify-debouncer-full = "0.3"
+
+# 命令行解析
+clap = { version = "4.4", features = ["derive"] }
+
+# 配置解析
+serde = { version = "1.0", features = ["derive"] }
+serde_yaml = "0.9"
+serde_json = "1.0"
+
+# 日志
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# 错误处理
+anyhow = "1.0"
+thiserror = "1.0"
+
+# HTTP 客户端
+reqwest = { version = "0.11", features = ["json"] }
+
+# 路径匹配
+globset = "0.4"
+
+# 时间处理
+chrono = "0.4"
+
+# 哈希算法
+md5 = "0.7"
+sha1 = "0.10"
+sha2 = "0.10"
+
+# Base64 编码
+base64 = "0.21"
+
+# 编码转换
+encoding_rs = "0.8"
+
+# 主机名获取
+hostname = "0.4"
+
+[features]
+default = []
+
+[dev-dependencies]
+# 测试框架
+tokio-test = "0.4"
+
+# 临时文件和目录
+tempfile = "3.8"
+
+# HTTP Mock
+wiremock = "0.5"
+
+# 断言增强
+assert_matches = "1.5"
+pretty_assertions = "1.4"
+
+# CLI 测试
+assert_cmd = "2.0"
+predicates = "3.0"

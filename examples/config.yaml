@@ -1,0 +1,131 @@
+# File System Watcher Configuration Example
+# This is a comprehensive example showing all available options
+
+log_level: info
+global_debounce_ms: 500
+
+# Define watchers - each monitors specific paths
+watchers:
+  # Example 1: Watch source code directory
+  - name: "source-code-watcher"
+    paths:
+      - "src"
+    recursive: true
+    ignore_initial: true
+    debounce_ms: 300
+    
+    exclude_paths:
+      - "**/*.tmp"
+      - "**/target/**"
+      - "**/.git/**"
+    
+    events:
+      - create
+      - modify
+      - delete
+    
+    handlers:
+      - name: "format-on-save"
+        path_patterns:
+          - "**/*.rs"
+        on_events:
+          - modify
+        actions:
+          - type: command
+            command: "cargo fmt -- {file_path}"
+            timeout_ms: 5000
+            on_error: continue
+
+      - name: "notify-on-change"
+        on_events:
+          - create
+          - modify
+        actions:
+          - type: http
+            method: POST
+            url: "http://localhost:8080/notify"
+            headers:
+              Content-Type: "application/json"
+              X-File-Name: "{file_name}"
+              X-Event-Type: "{event_type}"
+            body: |
+              {
+                "event": "{event_type}",
+                "file_path": "{file_path}",
+                "file_name": "{file_name}",
+                "file_stem": "{file_stem}",
+                "file_ext": "{file_ext}",
+                "directory": "{file_dir_name}",
+                "timestamp": "{timestamp_iso}",
+                "date": "{date}",
+                "time": "{time}"
+              }
+            timeout_ms: 3000
+            retry:
+              max_attempts: 3
+              delay_ms: 1000
+              backoff: exponential
+
+  # Example 2: Watch examples directory  
+  - name: "examples-watcher"
+    paths:
+      - "examples"
+    recursive: false
+    ignore_initial: false
+    
+    events:
+      - modify
+    
+    handlers:
+      - name: "reload-config"
+        path_patterns:
+          - "**/*.yaml"
+        on_events:
+          - modify
+        actions:
+          - type: command
+            command: "echo [{datetime}] Config file '{file_name}' changed in {file_dir}"
+
+  # Example 3: Watch documentation
+  - name: "docs-watcher"
+    paths:
+      - "docs"
+    recursive: true
+    
+    exclude_paths:
+      - "**/.obsidian/**"
+      - "**/node_modules/**"
+    
+    events:
+      - create
+      - modify
+    
+    handlers:
+      - name: "lint-markdown"
+        path_patterns:
+          - "**/*.md"
+        on_events:
+          - modify
+        actions:
+          - type: command
+            command: "echo [{time}] Linting {file_name} (stem: {file_stem}, ext: {file_ext})"
+            on_error: continue
+
+# Global handlers apply to all watchers
+global_handlers:
+  - name: "global-alert"
+    on_events:
+      - delete
+    actions:
+      - type: http
+        method: POST
+        url: "http://localhost:8080/alert"
+        body: '{"message": "File deleted: {file_path}", "name": "{file_name}", "timestamp": "{timestamp_iso}"}'
+        on_error: continue
+  
+  - name: "backup-on-delete"
+    on_events:
+      - delete
+    actions:
+      - type: command
+        command: "echo [{datetime}] File '{file_name}' was deleted from {file_dir_name}"
